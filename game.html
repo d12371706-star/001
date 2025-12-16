@@ -1,0 +1,194 @@
+<!DOCTYPE HTML>
+<html>
+<head>
+    <title>接水果小遊戲 - 南風吹吹吹吹不到北山北</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no" />
+    <link rel="stylesheet" href="assets/css/main.css" />
+    <noscript><link rel="stylesheet" href="assets/css/noscript.css" /></noscript>
+    <style>
+        body { margin: 0; }
+        #gameContainer { text-align:center; padding:20px; }
+        canvas { background:#f2f2f2; border:2px solid #333; }
+    </style>
+</head>
+<body class="left-sidebar is-preload">
+    <div id="page-wrapper">
+
+        <!-- Header -->
+        <div id="header">
+            <div class="inner">
+                <header>
+                    <h1><a href="index.html" id="logo">我對你的愛</a></h1>
+                </header>
+            </div>
+
+            <nav id="nav">
+                <ul>
+                    <li><a href="index.html">我喜歡吃什麼？</a></li>
+                    <li>
+                        <a href="#">不知道</a>
+                        <ul>
+                            <li><a href="#">知不知道</a></li>
+                            <li><a href="#">今天你好啊啊啊</a></li>
+                            <li><a href="#">１２３６６６６</a></li>
+                            <li>
+                                <a href="#">９９９ …</a>
+                                <ul>
+                                    <li><a href="#">我家咪趴最可愛</a></li>
+                                    <li><a href="#">未來想養一隻狗狗</a></li>
+                                    <li><a href="#">想養杜賓</a></li>
+                                    <li><a href="#">不知道要叫肚肚還是士兵</a></li>
+                                </ul>
+                            </li>
+                            <li><a href="#">都很適合不是嗎？</a></li>
+                        </ul>
+                    </li>
+                    <li><a href="left-sidebar.html">我很醜</a></li>
+                    <li><a href="right-sidebar.html">可是我</a></li>
+                    <li><a href="no-sidebar.html">很溫柔</a></li>
+                    <li><a href="game.html">game</a></li>
+                </ul>
+            </nav>
+        </div>
+
+        <!-- Main -->
+        <div class="wrapper style1">
+            <div class="container" id="gameContainer">
+                <h2>接水果遊戲</h2>
+                <canvas id="gameCanvas" width="480" height="600"></canvas>
+            </div>
+        </div>
+
+        <!-- Footer -->
+        <div id="footer">
+            <div class="container">
+                <p>以為你隨口承諾的永遠，就可以敵過時間。</p>
+            </div>
+        </div>
+
+    </div>
+
+<script>
+// =========================
+//   優化後不卡版 接水果遊戲
+// =========================
+const canvas = document.getElementById("gameCanvas");
+const ctx = canvas.getContext("2d");
+
+let basket;
+let fruits;
+let score;
+let lives;
+let keys = {};
+let lastSpawn = 0;
+let gameRunning = true;
+
+function initGame() {
+    basket = { x: 200, y: 550, width: 80, height: 20, speed: 7 };
+    fruits = [];
+    score = 0;
+    lives = 3;
+    lastSpawn = 0;
+    gameRunning = true;
+}
+
+function spawnFruit() {
+    if (fruits.length > 50) return;
+    fruits.push({
+        x: Math.random() * 440,
+        y: -20,
+        size: 20,
+        speed: 2 + Math.random() * 3
+    });
+}
+
+function update() {
+    if (!gameRunning) return;
+
+    if (keys["ArrowLeft"]) basket.x -= basket.speed;
+    if (keys["ArrowRight"]) basket.x += basket.speed;
+    basket.x = Math.max(0, Math.min(canvas.width - basket.width, basket.x));
+
+    for (let i = fruits.length - 1; i >= 0; i--) {
+        const f = fruits[i];
+        f.y += f.speed;
+
+        if (
+            f.x < basket.x + basket.width &&
+            f.x + f.size > basket.x &&
+            f.y < basket.y + basket.height &&
+            f.y + f.size > basket.y
+        ) {
+            score++;
+            fruits.splice(i, 1);
+            continue;
+        }
+
+        if (f.y > canvas.height) {
+            lives--;
+            fruits.splice(i, 1);
+        }
+    }
+
+    if (lives <= 0) {
+        gameRunning = false;
+    }
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    ctx.fillStyle = "#333";
+    ctx.fillRect(basket.x, basket.y, basket.width, basket.height);
+
+    ctx.fillStyle = "orange";
+    fruits.forEach(f => ctx.fillRect(f.x, f.y, f.size, f.size));
+
+    ctx.fillStyle = "black";
+    ctx.font = "20px Arial";
+    ctx.fillText("分數: " + score, 10, 20);
+    ctx.fillText("生命: " + lives, 400, 20);
+
+    if (!gameRunning) {
+        ctx.fillStyle = "rgba(0,0,0,0.6)";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        ctx.fillStyle = "white";
+        ctx.font = "32px Arial";
+        ctx.fillText("遊戲結束", 160, 260);
+
+        ctx.font = "24px Arial";
+        ctx.fillText("分數：" + score, 200, 310);
+
+        ctx.font = "20px Arial";
+        ctx.fillText("按 R 重新開始", 170, 360);
+    }
+}
+
+function gameLoop(timestamp) {
+    if (timestamp - lastSpawn > 800 && gameRunning) {
+        spawnFruit();
+        lastSpawn = timestamp;
+    }
+
+    update();
+    draw();
+    requestAnimationFrame(gameLoop);
+}
+
+window.addEventListener("keydown", e => {
+    keys[e.key] = true;
+    if (!gameRunning && e.key.toLowerCase() === "r") {
+        initGame();
+    }
+});
+
+window.addEventListener("keyup", e => keys[e.key] = false);
+
+initGame();
+requestAnimationFrame(gameLoop);
+</script>
+
+</body>
+</html>
